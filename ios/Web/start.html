@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VionTour CRM</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%;font:16px/1.45 -apple-system,Roboto,"Segoe UI",sans-serif;color:#fff;background:#02275C}
+body{min-height:100vh;display:flex;flex-direction:column;background:radial-gradient(circle at 15% 0%,rgba(31,162,240,.45),transparent 50%),radial-gradient(circle at 100% 70%,rgba(255,138,31,.25),transparent 45%),linear-gradient(170deg,#0A3D86,#02275C 55%,#011736)}
+.wrap{flex:1;display:flex;flex-direction:column;padding:22px 20px 20px;max-width:480px;width:100%;margin:0 auto}
+.lang{align-self:flex-end;display:flex;background:rgba(255,255,255,.12);border-radius:999px;padding:3px}
+.lang button{border:0;background:none;color:#cfe0f7;font-weight:800;font-size:12px;font-family:inherit;padding:6px 11px;border-radius:999px}.lang button.on{background:#fff;color:#02275C}
+.hero{text-align:center;margin:26px 0 22px}
+.ic{width:96px;height:96px;border-radius:26px;box-shadow:0 18px 40px rgba(0,0,0,.35);animation:fl 4s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-8px)}}
+h1{font-size:28px;margin:18px 0 6px;font-weight:900;letter-spacing:-.01em}
+.sub{margin:0;opacity:.8;font-size:15px}
+.card{background:#fff;color:#0D1F3C;border-radius:24px;padding:20px 16px;box-shadow:0 24px 50px rgba(0,0,0,.3)}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:8px;color:#02275C}
+input{width:100%;border:2px solid #E3EAF3;background:#F2F7FD;border-radius:16px;padding:15px 14px;font-weight:600;font-size:17px;font-family:inherit;color:#0D1F3C;outline:0}
+input:focus{border-color:#1FA2F0;background:#fff}
+.hint{font-size:13px;color:#5D6B85;margin:8px 2px 14px}.hint b{color:#02275C}
+.btn{width:100%;border:0;border-radius:16px;padding:16px;font-weight:900;font-size:17px;font-family:inherit;color:#fff;background:linear-gradient(90deg,#FF8A1F,#FF5E3A);box-shadow:0 12px 26px rgba(255,94,58,.35)}
+.btn:disabled{opacity:.6}
+.err{background:#FDECEA;color:#C0392B;border-radius:12px;padding:10px 12px;font-size:14px;font-weight:600;margin-bottom:12px}
+.rec{margin-top:16px}.rec p{font-size:13px;font-weight:700;color:#5D6B85;margin:0 0 8px}
+.rec button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid #E3EAF3;background:#fff;border-radius:14px;padding:12px;margin-bottom:8px;font-weight:600;font-size:15px;font-family:inherit;color:#02275C}
+.rec button span{width:30px;height:30px;border-radius:10px;background:#DCEBFB;display:flex;align-items:center;justify-content:center;flex:none}
+.foot{text-align:center;margin-top:auto;padding-top:22px;font-size:14px}
+.foot a{color:#FFC93C;font-weight:800;text-decoration:none}
+.foot small{display:block;opacity:.6;margin-top:10px;font-size:12px}
+[hidden]{display:none!important}
+body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="lang"><button data-l="ru">RU</button><button data-l="uz">UZ</button><button data-l="en">EN</button></div>
+  <div class="hero"><img class="ic" src="icon.png" alt=""><h1>VionTour CRM</h1><p class="sub" data-t="sub">CRM для турагентства — в вашем телефоне</p></div>
+  <form class="card" id="f">
+    <label for="h" data-t="lbl">Адрес вашей CRM</label>
+    <input id="h" autocomplete="url" autocapitalize="none" autocorrect="off" spellcheck="false" inputmode="url" placeholder="crm.viontour.uz">
+    <p class="hint" data-th="hint">Агентство на VionTour CRM — введите <b>название</b> (например, <b>my-agency</b>) или <b>my-agency.app.viontour.uz</b></p>
+    <div class="err" id="e" hidden></div>
+    <button class="btn" id="b" data-t="go">Войти</button>
+    <div class="rec" id="rec" hidden><p data-t="rec">Недавние</p><div id="rl"></div></div>
+  </form>
+  <div class="foot"><span data-t="noacc">Ещё нет CRM?</span> <a href="https://app.viontour.uz" data-t="reg">Зарегистрировать агентство →</a>
+    <small><span data-t="sup">Поддержка:</span> <a href="https://t.me/approwed" style="color:#cfe0f7">@approwed</a> · v1.0</small></div>
+</div>
+<script>
+const T={
+ ru:{sub:'CRM для турагентства — в вашем телефоне',lbl:'Адрес вашей CRM',hint:'Агентство на VionTour CRM — введите <b>название</b> (например, <b>my-agency</b>) или <b>my-agency.app.viontour.uz</b>',go:'Войти',chk:'Проверяю…',rec:'Недавние',noacc:'Ещё нет CRM?',reg:'Зарегистрировать агентство →',sup:'Поддержка:',empty:'Введите адрес CRM',bad:'Неверный адрес. Пример: crm.viontour.uz',agency:'Агентство «{x}» не найдено. Проверьте название или интернет.',noconn:'Нет связи с {x}. Проверьте адрес и интернет.',nf:'CRM по этому адресу не найдена. Проверьте адрес.',http:'Сервер ответил: {x}'},
+ uz:{sub:'Turagentlik uchun CRM — telefoningizda',lbl:'CRM manzilingiz',hint:'VionTour CRM’dagi agentlik — <b>nomini</b> kiriting (masalan, <b>my-agency</b>) yoki <b>my-agency.app.viontour.uz</b>',go:'Kirish',chk:'Tekshirilmoqda…',rec:'Oxirgilar',noacc:'CRM hali yo‘qmi?',reg:'Agentlikni ro‘yxatdan o‘tkazish →',sup:'Yordam:',empty:'CRM manzilini kiriting',bad:'Manzil noto‘g‘ri. Masalan: crm.viontour.uz',agency:'«{x}» agentligi topilmadi. Nomini yoki internetni tekshiring.',noconn:'{x} bilan aloqa yo‘q. Manzil va internetni tekshiring.',nf:'Bu manzilda CRM topilmadi. Manzilni tekshiring.',http:'Server javobi: {x}'},
+ en:{sub:'Travel agency CRM — in your pocket',lbl:'Your CRM address',hint:'Agency on VionTour CRM — enter the <b>name</b> (e.g. <b>my-agency</b>) or <b>my-agency.app.viontour.uz</b>',go:'Sign in',chk:'Checking…',rec:'Recent',noacc:'No CRM yet?',reg:'Register an agency →',sup:'Support:',empty:'Enter the CRM address',bad:'Invalid address. Example: crm.viontour.uz',agency:'Agency “{x}” not found. Check the name or your internet.',noconn:'Cannot reach {x}. Check the address and internet.',nf:'No CRM at this address. Check the address.',http:'Server replied: {x}'}};
+let L='ru';try{L=localStorage.getItem('vt-lang')||(/^uz/.test(navigator.language)?'uz':/^ru/.test(navigator.language)?'ru':'en')}catch(e){}
+const t=k=>(T[L]||T.ru)[k];
+function setL(l){L=T[l]?l:'ru';try{localStorage.setItem('vt-lang',L)}catch(e){}
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));document.querySelectorAll('[data-th]').forEach(e=>e.innerHTML=t(e.dataset.th));
+  document.querySelectorAll('.lang button').forEach(b=>b.classList.toggle('on',b.dataset.l===L))}
+document.querySelectorAll('.lang button').forEach(x=>x.onclick=()=>{setL(x.dataset.l);if(typeof showErr==='function')showErr()});setL(L);
+const A=window.VTApp,h=document.getElementById('h'),b=document.getElementById('b'),E=document.getElementById('e');
+function go(v){E.hidden=true;lastErr='';v=(v||'').trim();if(!v){lastErr='empty';showErr();h.focus();return}
+  b.disabled=true;b.textContent=t('chk');if(A)A.check(v)}
+let lastErr='';const showErr=()=>{if(!lastErr)return;const [k,x]=lastErr.split('|');E.textContent=(t(k)||lastErr).replace('{x}',x||'');E.hidden=false};
+window.vtChecked=(ok,code)=>{b.disabled=false;b.textContent=t('go');if(!ok){lastErr=String(code);showErr()}};
+document.getElementById('f').onsubmit=e=>{e.preventDefault();go(h.value)};
+try{const r=JSON.parse(A?A.recent():'[]');if(r.length){document.getElementById('rec').hidden=false;
+  document.getElementById('rl').innerHTML=r.map(x=>`<button type="button" data-u="${x.replace(/"/g,'')}"><span>🌐</span>${x.replace(/^https:\/\//,'').replace(/</g,'')}</button>`).join('');
+  document.querySelectorAll('#rl button').forEach(x=>x.onclick=()=>{h.value=x.dataset.u.replace(/^https:\/\//,'');go(x.dataset.u)});h.value=r[0].replace(/^https:\/\//,'')}}catch(e){}
+</script>
+</body>
+</html>

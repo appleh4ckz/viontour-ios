@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Нет связи</title>
+<style>
+html,body{margin:0;min-height:100%;font:16px/1.45 -apple-system,Roboto,"Segoe UI",sans-serif;color:#fff;background:linear-gradient(170deg,#0A3D86,#02275C 55%,#011736)}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));box-sizing:border-box}
+.e{font-size:64px;animation:fl 3s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-8px)}}
+h1{font-size:24px;margin:12px 0 6px}p{opacity:.8;margin:0 0 22px}
+button{display:block;width:100%;max-width:320px;margin:0 auto 10px;border:0;border-radius:16px;padding:15px;font:800 16px inherit;font-family:inherit}
+.p{background:linear-gradient(90deg,#FF8A1F,#FF5E3A);color:#fff}.g{background:rgba(255,255,255,.12);color:#fff}
+</style>
+</head>
+<body>
+<div>
+  <div class="e">📡</div>
+  <h1>Нет связи с CRM</h1>
+  <p>Проверьте интернет и попробуйте ещё раз.<br>Internet aloqasini tekshiring.</p>
+  <button class="p" onclick="VTApp.retry()">Повторить · Qayta urinish</button>
+  <button class="g" onclick="VTApp.changeCrm()">Сменить CRM</button>
+</div>
+</body>
+</html>

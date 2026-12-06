@@ -1,0 +1,51 @@
+name: VionTour
+options:
+  bundleIdPrefix: uz.viontour
+  deploymentTarget:
+    iOS: "15.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  VionTour:
+    type: application
+    platform: iOS
+    sources:
+      - path: VionTour
+      - path: Web
+        type: folder
+        buildPhase: resources
+      - path: Settings.bundle
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: VionTour
+        PRODUCT_BUNDLE_IDENTIFIER: uz.viontour.crm
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: VionTour/Info.plist
+      properties:
+        CFBundleDisplayName: VION CRM
+        CFBundleName: VionTour
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: LaunchBg
+          UIImageName: LaunchLogo
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIViewControllerBasedStatusBarAppearance: true
+        NSCameraUsageDescription: Фото паспорта и документов клиента
+        NSPhotoLibraryUsageDescription: Прикрепить фото документов к клиенту
+        NSPhotoLibraryAddUsageDescription: Сохранить файл из CRM в Фото
+        NSMicrophoneUsageDescription: Голосовые сообщения в чате CRM
+        NSFaceIDUsageDescription: Защита данных клиентов — CRM открывается по Face ID
+    scheme: {}
