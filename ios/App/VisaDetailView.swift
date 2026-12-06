@@ -78,8 +78,8 @@ struct VisaDetailView: View {
 
     var visaTitle: String {
         let t = c.j["tour"].exists ? c.j["tour"].str : "Виза"
-        let ty = c.j["vType"].exists ? c.j["vType"].str : "Туристическая"
-        return t + " — " + ty.lowercased() + " виза"
+        guard c.j["vType"].exists else { return t }
+        return t + " — " + c.j["vType"].str.lowercased() + " виза"
     }
 
     var reqCard: some View {

@@ -319,7 +319,7 @@ struct BigTile: View {
                 Image(systemName: icon).font(.title3).frame(width: 40, height: 40).background(Color.white.opacity(0.22)).clipShape(Circle())
                 VStack(alignment: .leading, spacing: 0) {
                     Text("\(n)").font(.title.bold())
-                    Text(label).font(.caption.weight(.semibold)).opacity(0.9).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(label).font(.caption.weight(.semibold)).opacity(0.9).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }

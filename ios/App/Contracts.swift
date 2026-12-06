@@ -41,10 +41,16 @@ struct ContractRow: View {
                 Text([c["f"]["route"].str, c["f"]["dates"].str].filter { !$0.isEmpty }.joined(separator: " · ")).font(.caption).foregroundColor(.secondary).lineLimit(2)
             }
             Spacer()
-            VStack(alignment: .trailing, spacing: 6) {
-                Text(ctMoney(c)).font(.subheadline.bold())
+            VStack(alignment: .trailing, spacing: 4) {
+                if c["f"]["usd"].exists {
+                    Text(c["f"]["usd"].str + " $").font(.subheadline.bold())
+                    if c["f"]["uzs"].exists { Text(c["f"]["uzs"].str + " сум").font(.caption2).foregroundColor(.secondary) }
+                } else {
+                    Text(ctMoney(c)).font(.subheadline.bold())
+                }
                 Pill(text: ctLabel(c), color: ctColor(c["status"].str))
             }
+            .fixedSize()
         }
         .padding(.vertical, 3)
     }

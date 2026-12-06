@@ -28,6 +28,9 @@ targets:
       path: VionTour/Info.plist
       properties:
         CFBundleDisplayName: VION CRM
+        CFBundleDevelopmentRegion: ru
+        CFBundleLocalizations:
+          - ru
         CFBundleName: VionTour
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

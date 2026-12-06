@@ -87,6 +87,7 @@ struct RootView: View {
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: store.toast)
         .tint(.vtBlue)
+        .environment(\.locale, Locale(identifier: "ru_RU"))
         .onAppear {
             guard !booted else { return }
             booted = true
@@ -252,7 +253,7 @@ struct DemoBar: View {
         let mins = next > 0 ? max(0, Int((Double(next) / 1000 - now.timeIntervalSince1970) / 60)) : 0
         HStack(spacing: 8) {
             Text("ДЕМО").font(.caption2.weight(.heavy)).padding(.horizontal, 7).padding(.vertical, 3).background(Color.white.opacity(0.25)).clipShape(Capsule())
-            Text("Данные вымышленные" + (next > 0 ? " · сброс через \(mins) мин" : "")).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            Text("Вымышленные данные" + (next > 0 ? " · сброс \(mins) мин" : "")).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 4)
             Menu {
                 Button("Смотреть как директор") { switchRole("director") }

@@ -108,7 +108,9 @@ struct ClientRow: View {
                 let sub = c.status == "bought" && !c.j["tour"].str.isEmpty ? "✈ " + c.j["tour"].str + (c.j["from"].exists ? " · " + Fmt.d(c.j["from"].str) : "") : c.j["wish"].str
                 if !sub.isEmpty { Text(sub).font(.footnote).foregroundColor(.secondary).lineLimit(1) }
                 HStack(spacing: 6) {
-                    if c.status == "new" && !c.remind.isEmpty {
+                    if c.isLead && c.remind >= Fmt.today() {
+                        Text("✍️ ответить до " + Fmt.sh(c.remind)).font(.caption.weight(.semibold)).foregroundColor(.vtPink)
+                    } else if c.status == "new" && !c.remind.isEmpty {
                         let t = Fmt.today()
                         if c.remind < t { Text("⏰ просрочено " + Fmt.d(c.remind)).font(.caption.weight(.semibold)).foregroundColor(.vtRed) }
                         else if c.remind == t { Text("⏰ сегодня").font(.caption.weight(.semibold)).foregroundColor(.vtRed) }
@@ -120,6 +122,7 @@ struct ClientRow: View {
                             .background(Color.vtBlue.opacity(0.1)).foregroundColor(.vtBlue).clipShape(Capsule())
                     }
                 }
+                .lineLimit(1).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 4)
             let st = c.statusLabel
