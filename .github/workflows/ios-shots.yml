@@ -1,7 +1,5 @@
 name: Скриншоты на симуляторе
 on:
-  push:
-    branches: [main]
   workflow_dispatch: {}
 jobs:
   shots:
@@ -25,7 +23,7 @@ jobs:
           xcrun simctl status_bar "$DEV" override --time 9:41 --batteryLevel 100 --cellularBars 4 || true
           xcrun simctl install "$DEV" build/Build/Products/Debug-iphonesimulator/VionTour.app
           mkdir -p shots
-          shot() { xcrun simctl terminate "$DEV" uz.viontour.crm 2>/dev/null; xcrun simctl launch "$DEV" uz.viontour.crm $2; sleep ${3:-9}; xcrun simctl io "$DEV" screenshot "shots/$1.png"; }
+          shot() { xcrun simctl terminate "$DEV" uz.viontour.crm 2>/dev/null || true; xcrun simctl launch "$DEV" uz.viontour.crm $2; sleep ${3:-9}; xcrun simctl io "$DEV" screenshot "shots/$1.png"; }
           shot 01-home "" 16
           shot 02-clients "-vtTab clients"
           shot 03-visas "-vtTab visas"
@@ -46,6 +44,7 @@ jobs:
           xcrun simctl spawn "$DEV" log show --last 5m --predicate 'process == "VionTour"' --style compact > shots/app-log.txt 2>&1 || true
           ls -la shots
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: shots
           path: ios/shots
