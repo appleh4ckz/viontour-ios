@@ -105,6 +105,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
     private func loadHome() {
         installScripts()
         triedCache = false
+        if host.isEmpty && !defaults.bool(forKey: "demoShown") {
+            defaults.set(true, forKey: "demoShown")   // первый запуск — сразу демо-CRM, без логина и пароля
+            host = Self.demoHost
+        }
         if host.isEmpty {
             setDark(true)
             web.loadFileURL(Self.webDir.appendingPathComponent("start.html"), allowingReadAccessTo: Self.webDir)
@@ -126,9 +130,26 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     // MARK: - Ссылки
 
+    private static let demoHost = "https://demo.app.viontour.uz"
+
     private func isOwn(_ u: URL) -> Bool {
-        guard u.scheme == "https", let h = URL(string: host), let hh = h.host, let uh = u.host else { return false }
+        guard u.scheme == "https", let uh = u.host?.lowercased() else { return false }
+        // регистрация агентства и CRM агентств VionTour открываются внутри приложения
+        if uh == "app.viontour.uz" || uh.hasSuffix(".app.viontour.uz") { return true }
+        guard let h = URL(string: host), let hh = h.host else { return false }
         return hh.caseInsensitiveCompare(uh) == .orderedSame && h.port == u.port
+    }
+
+    /// после регистрации из демо открылась своя CRM агентства — запоминаем её, демо больше не показываем
+    private func adoptHost(_ u: URL) {
+        guard let uh = u.host?.lowercased(), uh.hasSuffix(".app.viontour.uz"), uh != "demo.app.viontour.uz",
+              u.path == "/app" || u.path == "/m" else { return }
+        let base = "https://" + uh
+        guard base != host else { return }
+        host = base
+        var r = (defaults.stringArray(forKey: "recent") ?? []).filter { $0 != base && $0 != Self.demoHost }
+        r.insert(base, at: 0)
+        defaults.set(Array(r.prefix(6)), forKey: "recent")
     }
 
     /// файлы CRM (паспорта, договоры, Excel) — открываем в просмотре, а не вместо приложения
@@ -219,7 +240,8 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if webView.url?.isFileURL == true { setDark(true) }
-        offerFaceID()
+        if let u = webView.url { adoptHost(u) }
+        if !host.hasPrefix(Self.demoHost) { offerFaceID() }
     }
 
     // MARK: - Окна alert / confirm / prompt
