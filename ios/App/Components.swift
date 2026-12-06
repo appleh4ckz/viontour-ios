@@ -109,7 +109,7 @@ struct ClientRow: View {
                 if !sub.isEmpty { Text(sub).font(.footnote).foregroundColor(.secondary).lineLimit(1) }
                 HStack(spacing: 6) {
                     if c.isLead && c.remind >= Fmt.today() {
-                        Text("✍️ ответить до " + Fmt.sh(c.remind)).font(.caption.weight(.semibold)).foregroundColor(.vtPink)
+                        Text("✍️ до " + Fmt.sh(c.remind)).font(.caption.weight(.semibold)).foregroundColor(.vtPink)
                     } else if c.status == "new" && !c.remind.isEmpty {
                         let t = Fmt.today()
                         if c.remind < t { Text("⏰ просрочено " + Fmt.d(c.remind)).font(.caption.weight(.semibold)).foregroundColor(.vtRed) }
