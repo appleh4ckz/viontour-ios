@@ -15,120 +15,25 @@ struct VisaDetailView: View {
 
     var steps: J { var s = c.j["vSteps"]; if s.isNull { s = .o([:]) }; if !s["created"].exists { s["created"] = ["at": .i(c.created), "by": .s(c.j["createdBy"].str)] }; return s }
 
+    var res: (String, Color) {
+        c.j["vResult"].str == "approved" ? ("✓ Одобрено", .vtGreen) : c.j["vResult"].str == "refused" ? ("✕ Отказ", .vtRed) : ("⟳ В процессе", .vtBlue)
+    }
+    var curI: Int? { let s = steps; return VSTEPS.firstIndex { !s[$0.0].exists } }
+
     var body: some View {
-        let s = steps
-        let done = VSTEPS.filter { s[$0.0].exists }.count
-        let curI = VSTEPS.firstIndex { !s[$0.0].exists }
-        let res: (String, Color) = c.j["vResult"].str == "approved" ? ("✓ Одобрено", .vtGreen) : c.j["vResult"].str == "refused" ? ("✕ Отказ", .vtRed) : ("⟳ В процессе", .vtBlue)
-        return ScrollView {
+        ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    Avatar(name: c.name, icon: c.sourceIcon, size: 58)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(c.name).font(.title3.bold()).foregroundColor(.white)
-                        if !c.phone.isEmpty { Label(c.phone, systemImage: "phone.fill").font(.caption).foregroundColor(.white.opacity(0.85)) }
-                        if !c.tg.isEmpty { Label("@" + c.tg, systemImage: "paperplane.fill").font(.caption).foregroundColor(.white.opacity(0.85)) }
-                    }
-                    Spacer()
-                }
-                .padding(16).background(LinearGradient(colors: [Color(hex: 0x4B2C91), Color(hex: 0x8A4FB5)], startPoint: .topLeading, endPoint: .bottomTrailing)).clipShape(RoundedRectangle(cornerRadius: 22))
-
+                header
                 Picker("", selection: $tab) { Text("Заявка").tag("req"); Text("Документы").tag("docs"); Text("Заметки").tag("notes"); Text("История").tag("hist") }.pickerStyle(.segmented)
-
-                if tab == "req" {
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            VStack(alignment: .leading) {
-                                Text((c.j["tour"].exists ? c.j["tour"].str : "Виза") + " — " + (c.j["vType"].exists ? c.j["vType"].str : "Туристическая").lowercased() + " виза").bold()
-                                if c.j["vstage"].exists { Text(vstLabel(c.j["vstage"].str)).font(.caption).foregroundColor(.secondary) }
-                            }
-                            Spacer()
-                            Pill(text: res.0, color: res.1)
-                        }
-                        HStack {
-                            mini("Крайний срок", Fmt.d(c.j["vDeadline"].str))
-                            mini("Поездка", Fmt.d(c.j["vFrom"].str))
-                            mini("Туристов", c.j["pax"].exists ? c.j["pax"].str : "1")
-                        }
-                    }
-                    .cardStyle()
-
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack { Text("Этапы заявки").font(.headline); Spacer(); Text("Выполнено \(done) из \(VSTEPS.count)").font(.caption).foregroundColor(.secondary) }
-                        ProgressView(value: Double(done), total: Double(VSTEPS.count)).tint(.vtViolet)
-                        ForEach(Array(VSTEPS.enumerated()), id: \.offset) { i, st in
-                            let d = s[st.0], cur = i == curI
-                            Button { step = st.0 } label: {
-                                HStack(alignment: .top, spacing: 10) {
-                                    Image(systemName: d.exists ? "checkmark.circle.fill" : cur ? "circle.inset.filled" : "circle").foregroundColor(d.exists ? .vtGreen : cur ? .vtBlue : .secondary).font(.title3)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(st.1).font(.subheadline.weight(.semibold)).foregroundColor(.primary)
-                                        Text(d.exists ? Fmt.dhm.string(from: Fmt.ms(d["at"].int)) + (d["by"].exists ? " · " + d["by"].str : "") : c.j["vPlan"][st.0].exists ? "Ожидается: " + Fmt.d(c.j["vPlan"][st.0].str) : "Нажмите, чтобы отметить").font(.caption).foregroundColor(.secondary)
-                                    }
-                                    Spacer()
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                    .cardStyle()
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Документы для визы").font(.headline)
-                        ForEach(VDOCS, id: \.0) { d in
-                            let on = c.j["vDocs"][d.0].bool
-                            Button { toggleDoc(d.0) } label: {
-                                HStack { Image(systemName: on ? "checkmark.square.fill" : "square").foregroundColor(on ? .vtGreen : .secondary); Text(d.2 + " " + d.1).foregroundColor(.primary); Spacer() }
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        ForEach(Array(c.j["vDocsX"].arr.enumerated()), id: \.offset) { i, x in
-                            HStack {
-                                Button { toggleX(i) } label: { HStack { Image(systemName: x["on"].bool ? "checkmark.square.fill" : "square").foregroundColor(x["on"].bool ? .vtGreen : .secondary); Text("📎 " + x["name"].str).foregroundColor(.primary) } }.buttonStyle(.plain)
-                                Spacer()
-                                Button { removeX(i) } label: { Image(systemName: "xmark.circle").foregroundColor(.secondary) }.buttonStyle(.plain)
-                            }
-                        }
-                        Button("＋ Другой документ") { newDoc = ""; askDoc = true }
-                    }
-                    .cardStyle()
-                }
+                if tab == "req" { reqCard; stepsCard; docsCard }
                 if tab == "docs" { DocsSection(c: c) }
-                if tab == "notes" {
-                    VStack(alignment: .leading) {
-                        TextEditor(text: $notes).frame(minHeight: 160)
-                        Button("Сохранить") { Task { do { try await store.patch(c) { $0["notes"] = .s(notes) }; store.haptic(); store.say("Заметки сохранены") } catch { store.say(error.localizedDescription) } } }.buttonStyle(.borderedProminent)
-                    }
-                    .cardStyle()
-                    .onAppear { notes = c.j["notes"].str }
-                }
-                if tab == "hist" {
-                    VStack(alignment: .leading, spacing: 10) {
-                        if log.isEmpty { Text("Пока пусто").foregroundColor(.secondary) }
-                        ForEach(Array(log.enumerated()), id: \.offset) { _, e in
-                            VStack(alignment: .leading, spacing: 2) { Text(e["d"].str).font(.subheadline); Text(e["u"].str + " · " + Fmt.dhm.string(from: Fmt.ms(e["t"].int))).font(.caption).foregroundColor(.secondary) }
-                        }
-                    }
-                    .cardStyle()
-                    .task { if let d = try? await API.shared.get("/api/log?id=" + c.id + "&limit=60") { log = d["items"].arr } }
-                }
+                if tab == "notes" { notesCard }
+                if tab == "hist" { histCard }
             }
             .padding(16)
         }
         .background(Color(.systemGroupedBackground))
-        .safeAreaInset(edge: .bottom) {
-            HStack(spacing: 10) {
-                if let i = curI, i >= 1 {
-                    Button { step = VSTEPS[i].0 } label: { Label(VSTEPS[i].1, systemImage: "airplane").lineLimit(1).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
-                } else {
-                    Button { details = true } label: { Label("Детали", systemImage: "pencil").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
-                }
-                Button { store.openTelegram(c.tg) } label: { Image(systemName: "paperplane.fill") }.buttonStyle(.bordered)
-                Button { store.call(c.phone) } label: { Image(systemName: "phone.fill") }.buttonStyle(.bordered).tint(.vtGreen)
-                Button { statusSheet = true } label: { Image(systemName: "ellipsis") }.buttonStyle(.bordered)
-            }
-            .padding(.horizontal, 16).padding(.vertical, 10).background(.bar)
-        }
+        .safeAreaInset(edge: .bottom) { bottomBar }
         .navigationTitle("Виза").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -140,17 +45,164 @@ struct VisaDetailView: View {
         }
         .sheet(isPresented: $edit) { NavigationStack { ClientFormView(kind: "visa", editId: c.id) } }
         .sheet(isPresented: $details) { NavigationStack { VisaDetailsForm(c: c) } }
-        .sheet(item: Binding(get: { step.map { StepID(id: $0) } }, set: { step = $0?.id })) { s in StepSheet(c: c, key: s.id).presentationDetents([.medium]) }
+        .sheet(item: stepBinding) { s in StepSheet(c: c, key: s.id).presentationDetents([.medium]) }
         .alert("Другой документ", isPresented: $askDoc) {
             TextField("Название документа", text: $newDoc)
             Button("Добавить") { addX() }
             Button("Отмена", role: .cancel) {}
         }
         .confirmationDialog("Статус", isPresented: $statusSheet) {
-            Button("🟠 Интересуется") { Task { try? await store.patch(c) { $0["status"] = "new" } } }
-            Button("✅ Согласован") { Task { try? await store.patch(c) { $0["status"] = "bought" } } }
-            Button("⚪ Отказался") { Task { try? await store.patch(c) { $0["status"] = "lost" } } }
+            Button("🟠 Интересуется") { setStatus("new") }
+            Button("✅ Согласован") { setStatus("bought") }
+            Button("⚪ Отказался") { setStatus("lost") }
         }
+    }
+
+    var stepBinding: Binding<StepID?> { Binding(get: { step.map { StepID(id: $0) } }, set: { step = $0?.id }) }
+    func setStatus(_ v: String) { Task { try? await store.patch(c) { $0["status"] = .s(v) } } }
+
+    var header: some View {
+        HStack(spacing: 12) {
+            Avatar(name: c.name, icon: c.sourceIcon, size: 58)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(c.name).font(.title3.bold()).foregroundColor(.white)
+                if !c.phone.isEmpty { Label(c.phone, systemImage: "phone.fill").font(.caption).foregroundColor(.white.opacity(0.85)) }
+                if !c.tg.isEmpty { Label("@" + c.tg, systemImage: "paperplane.fill").font(.caption).foregroundColor(.white.opacity(0.85)) }
+            }
+            Spacer()
+        }
+        .padding(16)
+        .background(LinearGradient(colors: [Color(hex: 0x4B2C91), Color(hex: 0x8A4FB5)], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+    }
+
+    var visaTitle: String {
+        let t = c.j["tour"].exists ? c.j["tour"].str : "Виза"
+        let ty = c.j["vType"].exists ? c.j["vType"].str : "Туристическая"
+        return t + " — " + ty.lowercased() + " виза"
+    }
+
+    var reqCard: some View {
+        let r = res
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(visaTitle).bold()
+                    if c.j["vstage"].exists { Text(vstLabel(c.j["vstage"].str)).font(.caption).foregroundColor(.secondary) }
+                }
+                Spacer()
+                Pill(text: r.0, color: r.1)
+            }
+            HStack {
+                mini("Крайний срок", Fmt.d(c.j["vDeadline"].str))
+                mini("Поездка", Fmt.d(c.j["vFrom"].str))
+                mini("Туристов", c.j["pax"].exists ? c.j["pax"].str : "1")
+            }
+        }
+        .cardStyle()
+    }
+
+    func stepSub(_ key: String, _ d: J) -> String {
+        if d.exists { return Fmt.dhm.string(from: Fmt.ms(d["at"].int)) + (d["by"].exists ? " · " + d["by"].str : "") }
+        let p = c.j["vPlan"][key]
+        return p.exists ? "Ожидается: " + Fmt.d(p.str) : "Нажмите, чтобы отметить"
+    }
+
+    func stepRow(_ i: Int, _ key: String, _ title: String) -> some View {
+        let d = steps[key]
+        let isCur = i == curI
+        let icon = d.exists ? "checkmark.circle.fill" : isCur ? "circle.inset.filled" : "circle"
+        let col: Color = d.exists ? .vtGreen : isCur ? .vtBlue : .secondary
+        return Button { step = key } label: {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: icon).foregroundColor(col).font(.title3)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.subheadline.weight(.semibold)).foregroundColor(.primary)
+                    Text(stepSub(key, d)).font(.caption).foregroundColor(.secondary)
+                }
+                Spacer()
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    var stepsCard: some View {
+        let s = steps
+        let done = VSTEPS.filter { s[$0.0].exists }.count
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack { Text("Этапы заявки").font(.headline); Spacer(); Text("Выполнено \(done) из \(VSTEPS.count)").font(.caption).foregroundColor(.secondary) }
+            ProgressView(value: Double(done), total: Double(VSTEPS.count)).tint(.vtViolet)
+            ForEach(0..<VSTEPS.count, id: \.self) { i in stepRow(i, VSTEPS[i].0, VSTEPS[i].1) }
+        }
+        .cardStyle()
+    }
+
+    func docRow(_ k: String, _ label: String) -> some View {
+        let on = c.j["vDocs"][k].bool
+        return Button { toggleDoc(k) } label: {
+            HStack { Image(systemName: on ? "checkmark.square.fill" : "square").foregroundColor(on ? .vtGreen : .secondary); Text(label).foregroundColor(.primary); Spacer() }
+        }
+        .buttonStyle(.plain)
+    }
+    func extraRow(_ i: Int, _ x: J) -> some View {
+        let on = x["on"].bool
+        return HStack {
+            Button { toggleX(i) } label: { HStack { Image(systemName: on ? "checkmark.square.fill" : "square").foregroundColor(on ? .vtGreen : .secondary); Text("📎 " + x["name"].str).foregroundColor(.primary) } }.buttonStyle(.plain)
+            Spacer()
+            Button { removeX(i) } label: { Image(systemName: "xmark.circle").foregroundColor(.secondary) }.buttonStyle(.plain)
+        }
+    }
+
+    var docsCard: some View {
+        let extra = c.j["vDocsX"].arr
+        return VStack(alignment: .leading, spacing: 8) {
+            Text("Документы для визы").font(.headline)
+            ForEach(VDOCS, id: \.0) { d in docRow(d.0, d.2 + " " + d.1) }
+            ForEach(0..<extra.count, id: \.self) { i in extraRow(i, extra[i]) }
+            Button("＋ Другой документ") { newDoc = ""; askDoc = true }
+        }
+        .cardStyle()
+    }
+
+    var notesCard: some View {
+        VStack(alignment: .leading) {
+            TextEditor(text: $notes).frame(minHeight: 160)
+            Button("Сохранить") { saveNotes() }.buttonStyle(.borderedProminent)
+        }
+        .cardStyle()
+        .onAppear { notes = c.j["notes"].str }
+    }
+    func saveNotes() {
+        let v = notes
+        Task { do { try await store.patch(c) { $0["notes"] = .s(v) }; store.haptic(); store.say("Заметки сохранены") } catch { store.say(error.localizedDescription) } }
+    }
+
+    var histCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if log.isEmpty { Text("Пока пусто").foregroundColor(.secondary) }
+            ForEach(0..<log.count, id: \.self) { i in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(log[i]["d"].str).font(.subheadline)
+                    Text(log[i]["u"].str + " · " + Fmt.dhm.string(from: Fmt.ms(log[i]["t"].int))).font(.caption).foregroundColor(.secondary)
+                }
+            }
+        }
+        .cardStyle()
+        .task { if let d = try? await API.shared.get("/api/log?id=" + c.id + "&limit=60") { log = d["items"].arr } }
+    }
+
+    var bottomBar: some View {
+        HStack(spacing: 10) {
+            if let i = curI, i >= 1 {
+                Button { step = VSTEPS[i].0 } label: { Label(VSTEPS[i].1, systemImage: "airplane").lineLimit(1).frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+            } else {
+                Button { details = true } label: { Label("Детали", systemImage: "pencil").frame(maxWidth: .infinity) }.buttonStyle(.borderedProminent)
+            }
+            Button { store.openTelegram(c.tg) } label: { Image(systemName: "paperplane.fill") }.buttonStyle(.bordered)
+            Button { store.call(c.phone) } label: { Image(systemName: "phone.fill") }.buttonStyle(.bordered).tint(.vtGreen)
+            Button { statusSheet = true } label: { Image(systemName: "ellipsis") }.buttonStyle(.bordered)
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10).background(.bar)
     }
 
     func mini(_ t: String, _ v: String) -> some View {
