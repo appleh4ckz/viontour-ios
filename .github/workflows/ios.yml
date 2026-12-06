@@ -32,4 +32,4 @@ jobs:
         run: |
           gh release create "ios-${{ github.run_number }}" ios/VionTour-CRM.ipa \
             --title "VION CRM для iPhone · сборка ${{ github.run_number }}" \
-            --notes "Неподписанный .ipa. Установка: Sideloadly на компьютере с Windows (бесплатный Apple ID, переустановка раз в 7 дней)."
+            --notes "Нативное приложение (SwiftUI). Неподписанный .ipa. Установка: Sideloadly на компьютере с Windows (бесплатный Apple ID, переустановка раз в 7 дней)."
