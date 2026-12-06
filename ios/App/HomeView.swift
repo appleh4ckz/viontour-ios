@@ -7,6 +7,8 @@ struct MainTabs: View {
     @State private var tab: Tab = .home
     @State private var clientFilter = "all"
 
+    @State private var debugOpen = UserDefaults.standard.string(forKey: "vtOpen") ?? ""
+
     var body: some View {
         VStack(spacing: 0) {
             if store.isDemo { DemoBar() }
@@ -26,6 +28,19 @@ struct MainTabs: View {
                 NavigationStack { MoreView() }
                     .tabItem { Label("Ещё", systemImage: "square.grid.2x2.fill") }.tag(Tab.more)
             }
+        }
+        .onAppear {
+            // Параметры запуска для автоматических скриншотов (-vtTab clients, -vtOpen pay)
+            switch UserDefaults.standard.string(forKey: "vtTab") ?? "" {
+            case "clients": tab = .clients
+            case "visas": tab = .visas
+            case "chat": tab = .chat
+            case "more": tab = .more
+            default: break
+            }
+        }
+        .fullScreenCover(isPresented: Binding(get: { !debugOpen.isEmpty }, set: { if !$0 { debugOpen = "" } })) {
+            NavigationStack { DebugScreen(name: debugOpen) }
         }
     }
     var dueCount: Int {
@@ -352,6 +367,26 @@ struct Sparkline: View {
                 }
                 .stroke(Color.vtBlue, style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
             }
+        }
+    }
+}
+
+/// Экран для автоматических скриншотов при сборке (открывается только с параметром запуска -vtOpen)
+struct DebugScreen: View {
+    @EnvironmentObject var store: Store
+    let name: String
+    var body: some View {
+        switch name {
+        case "groups": GroupsView()
+        case "group": GroupDetailView(id: store.groups.first?["id"].str ?? "")
+        case "contracts": ContractsView()
+        case "pay": PayView()
+        case "att": AttendanceView()
+        case "stats": StatsView()
+        case "client": ClientDetailView(id: store.clients.first { $0.status == "bought" && !$0.isVisa }?.id ?? "")
+        case "visa": ClientDetailView(id: store.clients.first { $0.isVisa }?.id ?? "")
+        case "form": ClientFormView(kind: "tour")
+        default: Text(name)
         }
     }
 }

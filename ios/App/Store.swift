@@ -73,13 +73,16 @@ final class Store: ObservableObject {
     func demoLogin(as role: String = "director") async throws {
         let r = try await API.shared.get("/api/demo/session?as=" + role)
         demo = r
-        adopt(token: r["token"].str, user: r["user"])
+        token = r["token"].str
+        API.shared.token = token
+        // демо отдаёт только имя — полные данные пользователя берём из /api/me
+        me = try await API.shared.get("/api/me")
     }
     private func adopt(token t: String, user: J) {
         token = t
         API.shared.token = t
         if !isDemo { Keychain.set(host, t) }
-        me = user
+        if case .o = user { me = user } else { me = .null }
     }
     func logout() async {
         _ = try? await API.shared.call("POST", "/api/logout")
