@@ -56,6 +56,8 @@ struct HomeView: View {
     @State private var homeF = "leads"
     @State private var showNew = false
     @State private var att: J = .null
+    @State private var attErr: String?
+    @Environment(\.scenePhase) private var scenePhase
     @State private var attBusy = false
     @State private var reasonFor: String?
     @State private var reason = ""
@@ -75,6 +77,7 @@ struct HomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 header
+                attCard
                 HStack(spacing: 12) {
                     BigTile(n: due.count, label: "Позвонить сегодня", icon: "phone.fill", colors: [0x0B6BFF, 0x00A8FF]) { go("remind") }
                     BigTile(n: leads.count, label: "Новые заявки", icon: "tray.full.fill", colors: [0xE23E86, 0x7B3FE4]) { go("leads") }
@@ -85,7 +88,6 @@ struct HomeView: View {
                     SmallTile(n: sold.count, label: "Продаж за месяц", icon: "chart.bar.fill", color: .vtViolet) { go("bought") }
                 }
                 quick
-                attCard
                 HStack(alignment: .top, spacing: 12) {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("Продажи за месяц").font(.caption.weight(.semibold)).foregroundColor(.secondary)
@@ -123,6 +125,7 @@ struct HomeView: View {
         .refreshable { await store.reloadAll(); await loadAtt() }
         .sheet(isPresented: $showNew) { NavigationStack { ClientFormView(kind: store.biz == "visa" ? "visa" : "tour") } }
         .task { await loadAtt() }
+        .onChange(of: scenePhase) { p in if p == .active { Task { await loadAtt() } } }
         .alert(reasonFor == "in" ? "Опоздание" : "Ранний уход", isPresented: Binding(get: { reasonFor != nil }, set: { if !$0 { reasonFor = nil } })) {
             TextField("Причина", text: $reason)
             Button("Отметить") { let a = reasonFor ?? "in"; reasonFor = nil; mark(a, reason) }
@@ -257,20 +260,33 @@ struct HomeView: View {
         .cardStyle()
     }
 
-    // Приход / уход
+    // Приход / уход: агенту карточка видна всегда (выходной, запрет с телефона, нет связи — с пояснением)
     @ViewBuilder var attCard: some View {
-        if att["tracked"].bool && att["workday"].bool {
+        if att.isNull {
+            if attErr != nil && !store.isAdmin {
+                HStack(spacing: 12) {
+                    Image(systemName: "exclamationmark.triangle.fill").font(.title2).foregroundColor(.vtOrange).frame(width: 34)
+                    VStack(alignment: .leading, spacing: 2) { Text("Отметка «Пришёл» не загрузилась").font(.subheadline.bold()); Text(attErr ?? "").font(.caption).foregroundColor(.secondary) }
+                    Spacer()
+                    Button("Повторить") { Task { await loadAtt() } }.buttonStyle(.bordered)
+                }
+                .cardStyle()
+            }
+        } else if att["tracked"].bool {
             let td = att["today"]
             let tIn = td["in"].int, tOut = td["out"].int
-            if !att["phoneWifi"].bool {
-                if tIn == 0 { attRow(icon: "desktopcomputer", title: "Отметьте приход", sub: "Отметка — в программе на рабочем компьютере", button: nil, ok: false) }
-            } else if tIn > 0 && tOut > 0 {
+            let off = !att["workday"].bool
+            if tIn > 0 && tOut > 0 {
                 attRow(icon: "checkmark.seal.fill", title: "Рабочий день закрыт", sub: "Пришёл \(Fmt.hm.string(from: Fmt.ms(tIn))) · ушёл \(Fmt.hm.string(from: Fmt.ms(tOut)))", button: nil, ok: true)
+            } else if !att["phoneWifi"].bool {
+                attRow(icon: "desktopcomputer", title: tIn > 0 ? "Пришёл в \(Fmt.hm.string(from: Fmt.ms(tIn)))" : off ? "Сегодня выходной" : "Отметьте приход",
+                       sub: "Отметка — в программе на рабочем компьютере. С телефона руководитель пока не разрешил", button: nil, ok: false)
             } else {
                 let ok = att["canMark"].bool || att["geo"].bool
+                let how = att["canMark"].bool ? "Вы в Wi-Fi офиса" : att["geo"].bool ? "Отметка по геолокации — нужно быть в офисе" : "Подключитесь к Wi-Fi офиса"
                 attRow(icon: att["canMark"].bool ? "wifi" : att["geo"].bool ? "location.fill" : "wifi.slash",
-                       title: tIn > 0 ? "Пришёл в \(Fmt.hm.string(from: Fmt.ms(tIn)))" : "Отметьте приход",
-                       sub: att["canMark"].bool ? "Вы в Wi-Fi офиса" : att["geo"].bool ? "Отметка по геолокации — нужно быть в офисе" : "Подключитесь к Wi-Fi офиса",
+                       title: tIn > 0 ? "Пришёл в \(Fmt.hm.string(from: Fmt.ms(tIn)))" : off ? "Сегодня выходной" : "Отметьте приход",
+                       sub: (off && tIn == 0 ? "Если вышли на работу — отметьте приход. " : "") + how,
                        button: tIn > 0 ? "Ушёл" : "Пришёл", ok: ok)
             }
         }
@@ -289,7 +305,10 @@ struct HomeView: View {
         }
         .cardStyle()
     }
-    func loadAtt() async { if let d = try? await API.shared.get("/api/att/me") { att = d } }
+    func loadAtt() async {
+        do { att = try await API.shared.get("/api/att/me"); attErr = nil }
+        catch { if att.isNull { attErr = error.localizedDescription } }
+    }
     func mark(_ act: String, _ why: String) {
         attBusy = true
         Task {
