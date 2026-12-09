@@ -160,7 +160,7 @@ struct BookForm: View {
     @State private var cat = ""
     @State private var note = ""
     @State private var date = Date()
-    var cats: [String] { kind == "in" ? ["Зарплата", "Аванс", "Бонус", "Подработка", "Подарок", "Прочее"] : ["Еда", "Транспорт", "Связь", "Семья", "Покупки", "Кредит", "Здоровье", "Прочее"] }
+    var cats: [String] { kind == "in" ? ["Зарплата", "Аванс", "Бонус", "Подработка", "Подарок", "Прочее"] : ["Еда", "Транспорт", "Связь", "Семья", "Покупки", "Кредит", "Здоровье", "Ремонт", "Прочее"] }
     var body: some View {
         Form {
             TextField("Сумма", text: $amount).keyboardType(.decimalPad)
